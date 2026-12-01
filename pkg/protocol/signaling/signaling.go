@@ -93,6 +93,11 @@ func DialWebsocket(ctx context.Context, client *http.Client, baseURL string) (*w
 	}
 
 	header := http.Header{}
+	// Newer firmware rejects the handshake (403 "Device UI origin required")
+	// before auth unless an Origin matching the device UI is sent.
+	if u, err := url.Parse(strings.TrimRight(baseURL, "/")); err == nil {
+		header.Set("Origin", u.Scheme+"://"+u.Host)
+	}
 	if client != nil && client.Jar != nil {
 		httpURL, err := url.Parse(strings.TrimRight(baseURL, "/"))
 		if err != nil {

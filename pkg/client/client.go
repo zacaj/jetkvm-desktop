@@ -620,7 +620,12 @@ func (c *Client) openDataChannels() error {
 	if err != nil {
 		return err
 	}
-	c.watchControlChannel(c.serialDC)
+	// The serial console is optional (e.g. JetKVM Mini has no serial port and
+	// the firmware closes this channel right after opening it), so unlike the
+	// control channels its closing must not tear down the whole session.
+	c.serialDC.OnClose(func() {
+		c.emitLifecycle(LifecycleEvent{Type: "serial_error", Err: "serial console unavailable on this device"})
+	})
 	c.serialDC.OnOpen(func() {
 		c.emitLifecycle(LifecycleEvent{Type: "serial_ready"})
 	})
