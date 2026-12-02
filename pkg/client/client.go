@@ -98,6 +98,8 @@ type Client struct {
 	disconnectOnce sync.Once
 	lastError      atomic.Value
 	transportDebug atomic.Value
+
+	lastPointerButtons atomic.Uint32
 }
 
 type statsSample struct {
@@ -449,10 +451,17 @@ func (c *Client) SendAbsPointer(x, y int32, buttons byte) error {
 	if buttons != 0 {
 		log.Trace().Int32("x", x).Int32("y", y).Uint8("buttons", buttons).Msg("sending absolute pointer")
 	}
-	if err := c.hidUnreliable.Send(data); err != nil {
+	// Match the web UI: button changes go over the reliable channel (the device
+	// does not register clicks otherwise), plain movement over the lossy one.
+	channel := c.hidUnreliable
+	if uint32(buttons) != c.lastPointerButtons.Load() && c.hidDC != nil {
+		channel = c.hidDC
+	}
+	if err := channel.Send(data); err != nil {
 		log.Debug().Err(err).Int32("x", x).Int32("y", y).Uint8("buttons", buttons).Msg("failed to send absolute pointer")
 		return err
 	}
+	c.lastPointerButtons.Store(uint32(buttons))
 	return nil
 }
 
