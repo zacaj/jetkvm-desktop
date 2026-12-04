@@ -900,8 +900,15 @@ func (c *Client) openSignaling(ctx context.Context, pc *webrtc.PeerConnection, a
 func (c *Client) readSignaling(conn *websocket.Conn, pc *webrtc.PeerConnection, answerCh chan<- webrtc.SessionDescription, wsErrCh chan<- error) {
 	defer conn.Close()
 
+	stopHeartbeats := make(chan struct{})
+	defer close(stopHeartbeats)
+	go c.sendSignalingHeartbeats(conn, stopHeartbeats)
+
 	for {
 		_, data, err := conn.ReadMessage()
+		if err == nil && string(data) == signalingHeartbeatPong {
+			continue
+		}
 		if err != nil {
 			c.noteTransportDebug("signaling_read_error")
 			select {
