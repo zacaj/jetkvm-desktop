@@ -488,8 +488,21 @@ func (c *Client) SendRelMouse(dx, dy int8, buttons byte) error {
 	return nil
 }
 
+// SendWheel sends a wheel step as a HID WheelReport on the reliable HID
+// channel, matching the web UI. The JSON-RPC "wheelReport" method no longer
+// exists on the JetKVM Mini firmware (it returns "Method not found").
 func (c *Client) SendWheel(wheelY, wheelX int8) error {
-	return c.sendWheelReport(context.Background(), wheelY, wheelX)
+	log := logging.Subsystem("client")
+	if c.hidDC == nil {
+		err := fmt.Errorf("hid channel not ready")
+		log.Debug().Err(err).Int8("wheel_y", wheelY).Msg("failed to send wheel")
+		return err
+	}
+	data, err := hidrpc.Wheel{DeltaY: wheelY, DeltaX: wheelX}.MarshalBinary()
+	if err != nil {
+		return err
+	}
+	return c.hidDC.Send(data)
 }
 
 func (c *Client) ExecuteKeyboardMacro(isPaste bool, steps []hidrpc.KeyboardMacroStep) error {
