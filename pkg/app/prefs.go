@@ -17,6 +17,7 @@ type Preferences struct {
 	ChromeLayout              ChromeLayout   `json:"chrome_layout"`
 	HideCursor                bool           `json:"hide_cursor"`
 	InvertScroll              bool           `json:"invert_scroll"`
+	MoveWhenUnfocused         bool           `json:"move_when_unfocused"`
 	ShowPressedKeys           bool           `json:"show_pressed_keys"`
 	ExperimentalGlobalHotkeys bool           `json:"experimental_global_hotkeys"`
 	AbsoluteSideButtonsViaRel bool           `json:"absolute_side_buttons_via_relative"`
@@ -79,6 +80,7 @@ func defaultPreferences() Preferences {
 		ChromeLayout:              chromeLayoutHorizontal,
 		HideCursor:                false,
 		InvertScroll:              false,
+		MoveWhenUnfocused:         false,
 		ShowPressedKeys:           false,
 		ExperimentalGlobalHotkeys: false,
 		AbsoluteSideButtonsViaRel: true,

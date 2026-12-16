@@ -1856,6 +1856,11 @@ func (a *App) settingsMouseBody(snap session.Snapshot) ui.Element {
 			a.invertScroll = !a.invertScroll
 			a.savePreferences()
 		})),
+		ui.Fixed(ui.Spacer{H: 10}),
+		ui.Fixed(settingsToggleRowControl("Move Cursor While Unfocused", settingsActionVisual{Enabled: true, Active: a.moveWhenUnfocused}, func() {
+			a.moveWhenUnfocused = !a.moveWhenUnfocused
+			a.savePreferences()
+		})),
 		ui.Fixed(ui.Spacer{H: 18}),
 		ui.Fixed(settingsSectionLabelElement("Compatibility")),
 		ui.Fixed(ui.Spacer{H: 8}),

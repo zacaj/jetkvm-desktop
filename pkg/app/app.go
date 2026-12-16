@@ -84,6 +84,7 @@ type App struct {
 	systemThemeCheckedAt   time.Time
 	hideCursor             bool
 	invertScroll           bool
+	moveWhenUnfocused      bool
 	showPressedKeys        bool
 	scrollThrottle         time.Duration
 	pointerMoveThrottle    time.Duration
@@ -417,6 +418,7 @@ func New(cfg Config) (*App, error) {
 		prefs:               prefs,
 		hideCursor:          prefs.HideCursor,
 		invertScroll:        prefs.InvertScroll,
+		moveWhenUnfocused:   prefs.MoveWhenUnfocused,
 		showPressedKeys:     prefs.ShowPressedKeys,
 		scrollThrottle:      throttleDurationFromMs(prefs.ScrollThrottleMs),
 		pointerMoveThrottle: throttleDurationFromMs(prefs.PointerMoveThrottleMs),
@@ -748,6 +750,17 @@ func (a *App) syncMouse() {
 		return
 	}
 	if !a.focused {
+		// Optionally follow the pointer while the window is hovered but not
+		// focused. Movement only: buttons stay down-gated until focused.
+		moved := x != a.lastX || y != a.lastY
+		if a.moveWhenUnfocused && !a.relative && moved && a.renderRect.valid() && a.renderRect.contains(x, y) &&
+			!now.Before(a.resizeUntil) && !shouldThrottlePointerMovement(a.pointerMoveThrottle, a.lastPointerAt, now, true, false) {
+			nx, ny := a.renderRect.toHID(x, y)
+			if err := a.ctrl.SendAbsPointer(nx, ny, 0); err != nil {
+				log.Debug().Err(err).Msg("failed to send unfocused absolute mouse move")
+			}
+			a.lastPointerAt = now
+		}
 		a.lastX = x
 		a.lastY = y
 		a.lastButtons = buttons
@@ -1474,6 +1487,7 @@ func (a *App) applyCursorMode() {
 func (a *App) savePreferences() {
 	a.prefs.HideCursor = a.hideCursor
 	a.prefs.InvertScroll = a.invertScroll
+	a.prefs.MoveWhenUnfocused = a.moveWhenUnfocused
 	a.prefs.ShowPressedKeys = a.showPressedKeys
 	a.prefs.ScrollThrottle = scrollThrottlePref(a.scrollThrottle)
 	a.prefs.ScrollThrottleMs = int(a.scrollThrottle / time.Millisecond)
